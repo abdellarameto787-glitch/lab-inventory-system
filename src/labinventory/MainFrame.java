@@ -89,8 +89,7 @@ public class MainFrame extends JFrame {
     }
 
     private void addDialog() throws Exception {
-        JComboBox<String> type = new JComboBox<>(new String[]{"Electrical", "Measuring", "Computer"});
-        JTextField id = new JTextField(), name = new JTextField(), cat = new JTextField(),
+JComboBox<String> type = new JComboBox<>(new String[]{"Electrical", "Measuring", "Computer", "Network"});        JTextField id = new JTextField(), name = new JTextField(), cat = new JTextField(),
                 qty = new JTextField("1"), loc = new JTextField(), extra = new JTextField();
         JPanel p = new JPanel(new GridLayout(0, 2, 4, 4));
         p.add(new JLabel("Type:")); p.add(type);
@@ -111,6 +110,8 @@ public class MainFrame extends JFrame {
         Equipment e;
         if ("Electrical".equals(t)) e = new ElectricalEquipment(id.getText(), name.getText(), cat.getText(), q, loc.getText(), extra.getText());
         else if ("Measuring".equals(t)) e = new MeasuringInstrument(id.getText(), name.getText(), cat.getText(), q, loc.getText(), extra.getText());
+        else if ("Network".equals(t)) e = new NetworkEquipment(id.getText(), name.getText(),
+        cat.getText(), q, loc.getText(), extra.getText());
         else e = new ComputerEquipment(id.getText(), name.getText(), cat.getText(), q, loc.getText(), extra.getText());
         mgr.addEquipment(e);
     }
