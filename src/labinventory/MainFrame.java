@@ -49,6 +49,7 @@ public class MainFrame extends JFrame {
         addButton(bottom, "Log Maintenance", this::logMaintenance);
         addButton(bottom, "Retire", this::retire);
         addButton(bottom, "Summary", this::summary);
+        addButton(bottom, "Export CSV", this::export);
 
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         setLayout(new BorderLayout());
@@ -147,6 +148,13 @@ public class MainFrame extends JFrame {
                 JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) mgr.retire(id);
     }
 
+    private void export() throws Exception {
+    JFileChooser fc = new JFileChooser();
+    fc.setSelectedFile(new java.io.File("inventory_report.csv"));
+    if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
+    ReportGenerator.exportCsv(mgr, fc.getSelectedFile().getPath());
+    JOptionPane.showMessageDialog(this, "Report saved.");
+}
     private void summary() {
         StringBuilder sb = new StringBuilder("Inventory Summary\n\n");
         for (Map.Entry<Status, Integer> en : mgr.summary().entrySet())
