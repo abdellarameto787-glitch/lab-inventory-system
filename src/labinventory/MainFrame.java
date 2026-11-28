@@ -1,3 +1,4 @@
+
 package labinventory;
 
 import javax.swing.*;
@@ -11,39 +12,73 @@ public class MainFrame extends JFrame {
     private static final String DATA_FILE = "inventory.dat";
 
     private final InventoryManager mgr = new InventoryManager();
+
     private final DefaultTableModel model = new DefaultTableModel(
-            new String[]{"ID", "Name", "Type", "Category", "Qty", "Location", "Status", "Assigned To"}, 0) {
-        @Override public boolean isCellEditable(int r, int c) { return false; }
+            new String[]{"ID", "Name", "Type", "Category", "Qty",
+                    "Location", "Status", "Assigned To"}, 0) {
+        @Override
+        public boolean isCellEditable(int r, int c) {
+            return false;
+        }
     };
+
     private final JTable table = new JTable(model);
     private final JTextField searchField = new JTextField(18);
 
-    private interface Action { void run() throws Exception; }
+    private interface Action {
+        void run() throws Exception;
+    }
 
     public MainFrame() {
         super("Laboratory Equipment Inventory Management System");
-        try { mgr.load(DATA_FILE); }
-        catch (Exception ex) { showError("Could not load saved data: " + ex.getMessage()); }
+
+        try {
+            mgr.load(DATA_FILE);
+        } catch (Exception ex) {
+            showError("Could not load saved data: " + ex.getMessage());
+        }
 
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+
         addWindowListener(new WindowAdapter() {
-            @Override public void windowClosing(WindowEvent e) { saveAndExit(); }
+            @Override
+            public void windowClosing(WindowEvent e) {
+                saveAndExit();
+            }
         });
 
-        // top: search bar
+        // Top: search bar
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
+
         JButton searchBtn = new JButton("Search");
         JButton showAll = new JButton("Show All");
-        top.add(new JLabel("Search:")); top.add(searchField); top.add(searchBtn); top.add(showAll);
-        searchBtn.addActionListener(e -> refresh(mgr.search(searchField.getText())));
-        searchField.addActionListener(e -> refresh(mgr.search(searchField.getText())));
-        showAll.addActionListener(e -> { searchField.setText(""); refresh(mgr.getAll()); });
 
-        // bottom: action buttons
+        top.add(new JLabel("Search:"));
+        top.add(searchField);
+        top.add(searchBtn);
+        top.add(showAll);
+
+        searchBtn.addActionListener(
+                e -> refresh(mgr.search(searchField.getText())));
+
+        searchField.addActionListener(
+                e -> refresh(mgr.search(searchField.getText())));
+
+        showAll.addActionListener(e -> {
+            searchField.setText("");
+            refresh(mgr.getAll());
+        });
+
+        // Bottom: action buttons
         JPanel bottom = new JPanel(new FlowLayout());
+
         addButton(bottom, "Add", this::addDialog);
         addButton(bottom, "Assign", this::assign);
         addButton(bottom, "Return", this::giveBack);
+
+        // New History button
+        addButton(bottom, "History", this::history);
+
         addButton(bottom, "Move", this::move);
         addButton(bottom, "Change Status", this::changeStatus);
         addButton(bottom, "Log Maintenance", this::logMaintenance);
@@ -52,101 +87,227 @@ public class MainFrame extends JFrame {
         addButton(bottom, "Export CSV", this::export);
 
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
         setLayout(new BorderLayout());
         add(top, BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
+
         setSize(1000, 500);
         setLocationRelativeTo(null);
+
         refresh(mgr.getAll());
     }
 
     private void addButton(JPanel p, String text, Action a) {
         JButton b = new JButton(text);
+
         b.addActionListener(e -> {
-            try { a.run(); refresh(mgr.search(searchField.getText())); }
-            catch (Exception ex) { showError(ex.getMessage()); }
+            try {
+                a.run();
+                refresh(mgr.search(searchField.getText()));
+            } catch (Exception ex) {
+                showError(ex.getMessage());
+            }
         });
+
         p.add(b);
     }
 
     private void refresh(List<Equipment> list) {
         model.setRowCount(0);
-        for (Equipment e : list)
-            model.addRow(new Object[]{e.getId(), e.getName(), e.getType(), e.getCategory(),
-                    e.getQuantity(), e.getLocation(), e.getStatus(),
-                    e.getAssignedTo() == null ? "" : e.getAssignedTo()});
+
+        for (Equipment e : list) {
+            model.addRow(new Object[]{
+                    e.getId(),
+                    e.getName(),
+                    e.getType(),
+                    e.getCategory(),
+                    e.getQuantity(),
+                    e.getLocation(),
+                    e.getStatus(),
+                    e.getAssignedTo() == null ? "" : e.getAssignedTo()
+            });
+        }
     }
 
     private void showError(String msg) {
-        JOptionPane.showMessageDialog(this, msg, "Error", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(
+                this, msg, "Error", JOptionPane.ERROR_MESSAGE);
     }
 
     private String selectedId() {
         int row = table.getSelectedRow();
-        if (row < 0) throw new IllegalStateException("Please select an equipment row first.");
+
+        if (row < 0) {
+            throw new IllegalStateException(
+                    "Please select an equipment row first.");
+        }
+
+        // Convert the selected view row to the correct model row.
+        row = table.convertRowIndexToModel(row);
+
         return model.getValueAt(row, 0).toString();
     }
 
     private void addDialog() throws Exception {
-JComboBox<String> type = new JComboBox<>(new String[]{"Electrical", "Measuring", "Computer", "Network"});        JTextField id = new JTextField(), name = new JTextField(), cat = new JTextField(),
-                qty = new JTextField("1"), loc = new JTextField(), extra = new JTextField();
+        JComboBox<String> type = new JComboBox<>(
+                new String[]{"Electrical", "Measuring", "Computer", "Network"});
+
+        JTextField id = new JTextField();
+        JTextField name = new JTextField();
+        JTextField cat = new JTextField();
+        JTextField qty = new JTextField("1");
+        JTextField loc = new JTextField();
+        JTextField extra = new JTextField();
+
         JPanel p = new JPanel(new GridLayout(0, 2, 4, 4));
-        p.add(new JLabel("Type:")); p.add(type);
-        p.add(new JLabel("ID:")); p.add(id);
-        p.add(new JLabel("Name:")); p.add(name);
-        p.add(new JLabel("Category:")); p.add(cat);
-        p.add(new JLabel("Quantity:")); p.add(qty);
-        p.add(new JLabel("Location:")); p.add(loc);
-        p.add(new JLabel("Voltage / Calibration date / Specs:")); p.add(extra);
-        if (JOptionPane.showConfirmDialog(this, p, "Add Equipment",
-                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+
+        p.add(new JLabel("Type:"));
+        p.add(type);
+
+        p.add(new JLabel("ID:"));
+        p.add(id);
+
+        p.add(new JLabel("Name:"));
+        p.add(name);
+
+        p.add(new JLabel("Category:"));
+        p.add(cat);
+
+        p.add(new JLabel("Quantity:"));
+        p.add(qty);
+
+        p.add(new JLabel("Location:"));
+        p.add(loc);
+
+        p.add(new JLabel("Voltage / Calibration date / Specs:"));
+        p.add(extra);
+
+        if (JOptionPane.showConfirmDialog(
+                this, p, "Add Equipment",
+                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+            return;
+        }
 
         int q;
-        try { q = Integer.parseInt(qty.getText().trim()); }
-        catch (NumberFormatException ex) { throw new IllegalArgumentException("Quantity must be a whole number."); }
+
+        try {
+            q = Integer.parseInt(qty.getText().trim());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException(
+                    "Quantity must be a whole number.");
+        }
 
         String t = (String) type.getSelectedItem();
+
         Equipment e;
-        if ("Electrical".equals(t)) e = new ElectricalEquipment(id.getText(), name.getText(), cat.getText(), q, loc.getText(), extra.getText());
-        else if ("Measuring".equals(t)) e = new MeasuringInstrument(id.getText(), name.getText(), cat.getText(), q, loc.getText(), extra.getText());
-        else if ("Network".equals(t)) e = new NetworkEquipment(id.getText(), name.getText(),
-        cat.getText(), q, loc.getText(), extra.getText());
-        else e = new ComputerEquipment(id.getText(), name.getText(), cat.getText(), q, loc.getText(), extra.getText());
+
+        if ("Electrical".equals(t)) {
+            e = new ElectricalEquipment(
+                    id.getText(), name.getText(), cat.getText(),
+                    q, loc.getText(), extra.getText());
+
+        } else if ("Measuring".equals(t)) {
+            e = new MeasuringInstrument(
+                    id.getText(), name.getText(), cat.getText(),
+                    q, loc.getText(), extra.getText());
+
+        } else if ("Network".equals(t)) {
+            e = new NetworkEquipment(
+                    id.getText(), name.getText(), cat.getText(),
+                    q, loc.getText(), extra.getText());
+
+        } else {
+            e = new ComputerEquipment(
+                    id.getText(), name.getText(), cat.getText(),
+                    q, loc.getText(), extra.getText());
+        }
+
         mgr.addEquipment(e);
     }
 
     private void assign() throws Exception {
         String id = selectedId();
-        String who = JOptionPane.showInputDialog(this, "Assign to (person's name):");
-        if (who != null) mgr.assign(id, who);
+
+        String who = JOptionPane.showInputDialog(
+                this, "Assign to (person's name):");
+
+        if (who != null) {
+            mgr.assign(id, who);
+        }
     }
 
-    private void giveBack() throws Exception { mgr.returnEquipment(selectedId()); }
+    private void giveBack() throws Exception {
+        mgr.returnEquipment(selectedId());
+    }
+
+    // New method: display assignment history
+    private void history() throws Exception {
+        String id = selectedId();
+
+        mgr.find(id);
+
+        StringBuilder sb = new StringBuilder();
+
+        for (Assignment a : mgr.getAssignmentsFor(id)) {
+            sb.append(a).append('\n');
+        }
+
+        if (sb.length() == 0) {
+            sb.append("No assignments recorded.");
+        }
+
+        JOptionPane.showMessageDialog(
+                this,
+                sb.toString(),
+                "Assignment history of " + id,
+                JOptionPane.INFORMATION_MESSAGE);
+    }
 
     private void move() throws Exception {
         String id = selectedId();
-        String loc = JOptionPane.showInputDialog(this, "New location:");
-        if (loc != null) mgr.transfer(id, loc);
+
+        String loc = JOptionPane.showInputDialog(
+                this, "New location:");
+
+        if (loc != null) {
+            mgr.transfer(id, loc);
+        }
     }
 
     private void changeStatus() throws Exception {
         String id = selectedId();
-        Status s = (Status) JOptionPane.showInputDialog(this, "New status:", "Change Status",
-                JOptionPane.PLAIN_MESSAGE, null, Status.values(), Status.AVAILABLE);
-        if (s != null) mgr.setStatus(id, s);
+
+        Status s = (Status) JOptionPane.showInputDialog(
+                this, "New status:", "Change Status",
+                JOptionPane.PLAIN_MESSAGE, null,
+                Status.values(), Status.AVAILABLE);
+
+        if (s != null) {
+            mgr.setStatus(id, s);
+        }
     }
 
     private void logMaintenance() throws Exception {
         String id = selectedId();
-        String d = JOptionPane.showInputDialog(this, "Describe the fault / maintenance:");
-        if (d != null) mgr.logMaintenance(id, d);
+
+        String d = JOptionPane.showInputDialog(
+                this, "Describe the fault / maintenance:");
+
+        if (d != null) {
+            mgr.logMaintenance(id, d);
+        }
     }
 
     private void retire() throws Exception {
         String id = selectedId();
-        if (JOptionPane.showConfirmDialog(this, "Retire " + id + "?", "Confirm",
-                JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) mgr.retire(id);
+
+        if (JOptionPane.showConfirmDialog(
+                this, "Retire " + id + "?", "Confirm",
+                JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+            mgr.retire(id);
+        }
     }
 
     private void export() throws Exception {
@@ -158,15 +319,30 @@ JComboBox<String> type = new JComboBox<>(new String[]{"Electrical", "Measuring",
 }
     private void summary() {
         StringBuilder sb = new StringBuilder("Inventory Summary\n\n");
-        for (Map.Entry<Status, Integer> en : mgr.summary().entrySet())
-            sb.append(en.getKey()).append(": ").append(en.getValue()).append('\n');
-        sb.append("\nMaintenance records: ").append(mgr.getMaintenanceCount());
-        JOptionPane.showMessageDialog(this, sb.toString(), "Summary", JOptionPane.INFORMATION_MESSAGE);
+
+        for (Map.Entry<Status, Integer> en :
+                mgr.summary().entrySet()) {
+            sb.append(en.getKey())
+                    .append(": ")
+                    .append(en.getValue())
+                    .append('\n');
+        }
+
+        sb.append("\nMaintenance records: ")
+                .append(mgr.getMaintenanceCount());
+
+        JOptionPane.showMessageDialog(
+                this, sb.toString(), "Summary",
+                JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void saveAndExit() {
-        try { mgr.save(DATA_FILE); }
-        catch (Exception ex) { showError("Could not save data: " + ex.getMessage()); }
+        try {
+            mgr.save(DATA_FILE);
+        } catch (Exception ex) {
+            showError("Could not save data: " + ex.getMessage());
+        }
+
         dispose();
         System.exit(0);
     }

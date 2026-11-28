@@ -1,3 +1,4 @@
+
 package labinventory;
 
 import java.io.*;
@@ -5,20 +6,25 @@ import java.util.*;
 
 /**
  * Core logic. HashMap gives O(1) lookup by ID and makes duplicate-ID checks cheap;
- * ArrayList keeps maintenance records in the order they were logged.
+ * ArrayList keeps maintenance and assignment records in the order they were logged.
  */
 public class InventoryManager {
     private HashMap<String, Equipment> items = new HashMap<>();
     private ArrayList<MaintenanceRecord> maintenanceLog = new ArrayList<>();
+    private ArrayList<Assignment> assignmentLog = new ArrayList<>();
 
     public void addEquipment(Equipment e) throws DuplicateIdException {
-        if (items.containsKey(e.getId())) throw new DuplicateIdException(e.getId());
+        if (items.containsKey(e.getId())) {
+            throw new DuplicateIdException(e.getId());
+        }
         items.put(e.getId(), e);
     }
 
     public Equipment find(String id) throws EquipmentNotFoundException {
         Equipment e = items.get(id);
-        if (e == null) throw new EquipmentNotFoundException(id);
+        if (e == null) {
+            throw new EquipmentNotFoundException(id);
+        }
         return e;
     }
 
@@ -30,45 +36,93 @@ public class InventoryManager {
     }
 
     public void assign(String id, String person) throws EquipmentNotFoundException {
-        if (person == null || person.trim().isEmpty())
+        if (person == null || person.trim().isEmpty()) {
             throw new IllegalArgumentException("Responsible person's name is required.");
+        }
+
         Equipment e = find(id);
-        if (e.getStatus() != Status.AVAILABLE)
-            throw new IllegalStateException("Cannot assign: item is currently " + e.getStatus() + ".");
+
+        if (e.getStatus() != Status.AVAILABLE) {
+            throw new IllegalStateException(
+                    "Cannot assign: item is currently " + e.getStatus() + ".");
+        }
+
         e.setAssignedTo(person.trim());
         e.setStatus(Status.IN_USE);
+
+        // Record this assignment.
+        assignmentLog.add(new Assignment(id, person.trim()));
     }
 
     public void returnEquipment(String id) throws EquipmentNotFoundException {
         Equipment e = find(id);
-        if (e.getStatus() != Status.IN_USE)
+
+        if (e.getStatus() != Status.IN_USE) {
             throw new IllegalStateException("This item is not currently assigned.");
+        }
+
         e.setAssignedTo(null);
         e.setStatus(Status.AVAILABLE);
+
+        // Mark the current assignment as returned.
+        for (Assignment a : assignmentLog) {
+            if (a.getEquipmentId().equals(id) && !a.isReturned()) {
+                a.markReturned();
+            }
+        }
     }
 
-    public void transfer(String id, String newLocation) throws EquipmentNotFoundException {
-        if (newLocation == null || newLocation.trim().isEmpty())
+    public void transfer(String id, String newLocation)
+            throws EquipmentNotFoundException {
+        if (newLocation == null || newLocation.trim().isEmpty()) {
             throw new IllegalArgumentException("New location is required.");
+        }
         find(id).setLocation(newLocation.trim());
     }
 
-    public void setStatus(String id, Status s) throws EquipmentNotFoundException {
+    public void setStatus(String id, Status s)
+            throws EquipmentNotFoundException {
         Equipment e = find(id);
         e.setStatus(s);
-        if (s != Status.IN_USE) e.setAssignedTo(null);
+
+        if (s != Status.IN_USE) {
+            e.setAssignedTo(null);
+        }
     }
 
-    public void logMaintenance(String id, String description) throws EquipmentNotFoundException {
+    public void logMaintenance(String id, String description)
+            throws EquipmentNotFoundException {
         find(id);
-        if (description == null || description.trim().isEmpty())
+
+        if (description == null || description.trim().isEmpty()) {
             throw new IllegalArgumentException("Description is required.");
+        }
+
         maintenanceLog.add(new MaintenanceRecord(id, description.trim()));
     }
 
     public List<MaintenanceRecord> getMaintenanceFor(String id) {
         List<MaintenanceRecord> out = new ArrayList<>();
-        for (MaintenanceRecord r : maintenanceLog) if (r.getEquipmentId().equals(id)) out.add(r);
+
+        for (MaintenanceRecord r : maintenanceLog) {
+            if (r.getEquipmentId().equals(id)) {
+                out.add(r);
+            }
+        }
+
+        return out;
+    }
+
+    /** Returns all assignment records for one equipment ID. */
+    public List<Assignment> getAssignmentsFor(String id) {
+        List<Assignment> out = new ArrayList<>();
+
+        for (Assignment a : assignmentLog) {
+            if (a.getEquipmentId().equals(id)) {
+                out.add(a);
+            }
+        }
+
         return out;
     }
 
@@ -83,38 +137,69 @@ public class InventoryManager {
     public List<Equipment> search(String keyword) {
         String k = keyword == null ? "" : keyword.trim().toLowerCase();
         List<Equipment> out = new ArrayList<>();
+
         for (Equipment e : getAll()) {
-            String hay = (e.getId() + " " + e.getName() + " " + e.getCategory() + " "
-                    + e.getLocation() + " " + (e.getAssignedTo() == null ? "" : e.getAssignedTo())).toLowerCase();
-            if (hay.contains(k)) out.add(e);
+            String hay = (e.getId() + " " + e.getName() + " " + e.getCategory()
+                    + " " + e.getLocation() + " "
+                    + (e.getAssignedTo() == null ? "" : e.getAssignedTo()))
+                    .toLowerCase();
+
+            if (hay.contains(k)) {
+                out.add(e);
+            }
         }
+
         return out;
     }
 
     public Map<Status, Integer> summary() {
         Map<Status, Integer> counts = new EnumMap<>(Status.class);
-        for (Status s : Status.values()) counts.put(s, 0);
-        for (Equipment e : items.values()) counts.merge(e.getStatus(), 1, Integer::sum);
+
+        for (Status s : Status.values()) {
+            counts.put(s, 0);
+        }
+
+        for (Equipment e : items.values()) {
+            counts.merge(e.getStatus(), 1, Integer::sum);
+        }
+
         return counts;
     }
 
-    public int getMaintenanceCount() { return maintenanceLog.size(); }
+    public int getMaintenanceCount() {
+        return maintenanceLog.size();
+    }
 
     // ---- persistence ----
+
     public void save(String path) throws IOException {
-        try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(path))) {
+        try (ObjectOutputStream out =
+                new ObjectOutputStream(new FileOutputStream(path))) {
             out.writeObject(items);
             out.writeObject(maintenanceLog);
+            out.writeObject(assignmentLog);
         }
     }
 
     @SuppressWarnings("unchecked")
     public void load(String path) throws IOException, ClassNotFoundException {
         File f = new File(path);
-        if (!f.exists()) return;   // first run: nothing to load
-        try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(f))) {
+
+        if (!f.exists()) {
+            return; // First run: nothing to load.
+        }
+
+        try (ObjectInputStream in =
+                new ObjectInputStream(new FileInputStream(f))) {
             items = (HashMap<String, Equipment>) in.readObject();
             maintenanceLog = (ArrayList<MaintenanceRecord>) in.readObject();
+
+            // Allows older save files without assignment history to load.
+            try {
+                assignmentLog = (ArrayList<Assignment>) in.readObject();
+            } catch (EOFException ex) {
+                assignmentLog = new ArrayList<>();
+            }
         }
     }
 }
