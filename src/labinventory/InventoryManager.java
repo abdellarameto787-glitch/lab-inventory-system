@@ -194,13 +194,18 @@ public class InventoryManager {
 
     // ---- persistence ----
 
-    public void save(String path) throws IOException {
-        try (ObjectOutputStream out =
-                new ObjectOutputStream(new FileOutputStream(path))) {
-            out.writeObject(items);
-            out.writeObject(maintenanceLog);
-            out.writeObject(assignmentLog);
-        }
+   public void save(String path) throws IOException {
+    File f = new File(path);
+    if (f.exists()) {
+        java.nio.file.Files.copy(f.toPath(), new File(path + ".bak").toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+    try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(path))) {
+        out.writeObject(items);
+        out.writeObject(maintenanceLog);
+        out.writeObject(assignmentLog);
+    
+}
     }
 
     @SuppressWarnings("unchecked")

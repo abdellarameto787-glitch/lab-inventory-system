@@ -1,3 +1,4 @@
 out/
 bin/
 inventory.dat
+*.bak
