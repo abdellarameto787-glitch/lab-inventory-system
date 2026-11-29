@@ -82,6 +82,7 @@ public class MainFrame extends JFrame {
         addButton(bottom, "Move", this::move);
         addButton(bottom, "Change Status", this::changeStatus);
         addButton(bottom, "Log Maintenance", this::logMaintenance);
+        addButton(bottom, "Maint. Records", this::viewMaintenance);
         addButton(bottom, "Retire", this::retire);
         addButton(bottom, "Summary", this::summary);
         addButton(bottom, "Export CSV", this::export);
@@ -299,7 +300,27 @@ public class MainFrame extends JFrame {
             mgr.logMaintenance(id, d);
         }
     }
+private void viewMaintenance() throws Exception {
+    String id = selectedId();
+    mgr.find(id);
 
+    StringBuilder sb = new StringBuilder();
+
+    for (MaintenanceRecord r : mgr.getMaintenanceFor(id)) {
+        sb.append(r).append('\n');
+    }
+
+    if (sb.length() == 0) {
+        sb.append("No maintenance records.");
+    }
+
+    JOptionPane.showMessageDialog(
+        this,
+        sb.toString(),
+        "Maintenance records of " + id,
+        JOptionPane.INFORMATION_MESSAGE
+    );
+}
     private void retire() throws Exception {
         String id = selectedId();
 
