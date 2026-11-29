@@ -73,6 +73,7 @@ public class MainFrame extends JFrame {
         JPanel bottom = new JPanel(new FlowLayout());
 
         addButton(bottom, "Add", this::addDialog);
+        addButton(bottom, "Edit", this::edit);
         addButton(bottom, "Assign", this::assign);
         addButton(bottom, "Return", this::giveBack);
 
@@ -227,6 +228,36 @@ public class MainFrame extends JFrame {
 
         mgr.addEquipment(e);
     }
+    
+private void edit() throws Exception {
+        String id = selectedId();
+        Equipment e = mgr.find(id);
+        JTextField name = new JTextField(e.getName());
+        JTextField cat = new JTextField(e.getCategory());
+        JTextField qty = new JTextField(String.valueOf(e.getQuantity()));
+        JTextField loc = new JTextField(e.getLocation());
+        JPanel p = new JPanel(new GridLayout(0, 2, 4, 4));
+        p.add(new JLabel("Name:"));
+        p.add(name);
+        p.add(new JLabel("Category:"));
+        p.add(cat);
+        p.add(new JLabel("Quantity:"));
+        p.add(qty);
+        p.add(new JLabel("Location:"));
+        p.add(loc);
+        if (JOptionPane.showConfirmDialog(this, p, "Edit " + id,
+                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+            return;
+        }
+        int q;
+        try {
+            q = Integer.parseInt(qty.getText().trim());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("Quantity must be a whole number.");
+        }
+        mgr.editEquipment(id, name.getText(), cat.getText(), q, loc.getText());
+    }
+
 
     private void assign() throws Exception {
         String id = selectedId();

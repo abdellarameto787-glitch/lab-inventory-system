@@ -80,6 +80,28 @@ public class InventoryManager {
         find(id).setLocation(newLocation.trim());
     }
 
+    public void editEquipment(String id, String name, String category,
+            int quantity, String location) throws EquipmentNotFoundException {
+        Equipment e = find(id);
+        if (e.getStatus() == Status.RETIRED) {
+            throw new IllegalStateException("Retired equipment cannot be edited.");
+        }
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Name cannot be empty.");
+        }
+        if (quantity < 0) {
+            throw new IllegalArgumentException("Quantity cannot be negative.");
+        }
+        e.setName(name.trim());
+        e.setCategory(category == null ? "" : category.trim());
+        e.setQuantity(quantity);
+        e.setLocation(location == null ? "" : location.trim());
+    }
+    
+
+
+
+
     public void setStatus(String id, Status s)
             throws EquipmentNotFoundException {
         Equipment e = find(id);
