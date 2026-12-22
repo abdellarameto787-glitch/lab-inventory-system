@@ -8,13 +8,14 @@ import java.io.PrintWriter;
 public class ReportGenerator {
     public static void exportCsv(InventoryManager mgr, String path) throws IOException {
         try (PrintWriter out = new PrintWriter(new FileWriter(path))) {
-            out.println("ID,Name,Type,Category,Quantity,Location,Status,Assigned To");
+            out.println("ID,Name,Type,Category,Quantity,Location,Status,Assigned To,Details");
             for (Equipment e : mgr.getAll()) {
                 out.println(csv(e.getId()) + "," + csv(e.getName()) + ","
                     + csv(e.getType()) + "," + csv(e.getCategory()) + ","
                     + e.getQuantity() + "," + csv(e.getLocation()) + ","
                     + csv(e.getStatus().toString()) + ","
-                    + csv(e.getAssignedTo()));
+                    + csv(e.getAssignedTo()) + ","
+                    + csv(e.getDetails()));
             }
         }
     }

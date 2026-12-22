@@ -33,6 +33,7 @@ public class InventoryManager {
         Equipment e = find(id);
         e.setAssignedTo(null);
         e.setStatus(Status.RETIRED);
+        closeOpenAssignments(id);
     }
 
     public void assign(String id, String person) throws EquipmentNotFoundException {
@@ -65,6 +66,10 @@ public class InventoryManager {
         e.setStatus(Status.AVAILABLE);
 
         // Mark the current assignment as returned.
+        closeOpenAssignments(id);
+    }
+
+    private void closeOpenAssignments(String id) {
         for (Assignment a : assignmentLog) {
             if (a.getEquipmentId().equals(id) && !a.isReturned()) {
                 a.markReturned();
@@ -82,6 +87,11 @@ public class InventoryManager {
 
     public void editEquipment(String id, String name, String category,
             int quantity, String location) throws EquipmentNotFoundException {
+        editEquipment(id, name, category, quantity, location, find(id).getDetailValue());
+    }
+
+    public void editEquipment(String id, String name, String category,
+            int quantity, String location, String detail) throws EquipmentNotFoundException {
         Equipment e = find(id);
         if (e.getStatus() == Status.RETIRED) {
             throw new IllegalStateException("Retired equipment cannot be edited.");
@@ -96,6 +106,7 @@ public class InventoryManager {
         e.setCategory(category == null ? "" : category.trim());
         e.setQuantity(quantity);
         e.setLocation(location == null ? "" : location.trim());
+        e.setDetailValue(detail);
     }
     
 
@@ -104,12 +115,17 @@ public class InventoryManager {
 
     public void setStatus(String id, Status s)
             throws EquipmentNotFoundException {
+        if (s == null) {
+            throw new IllegalArgumentException("Status is required.");
+        }
+        if (s == Status.IN_USE) {
+            throw new IllegalStateException(
+                    "Cannot set status to In Use here. Use Assign to specify who holds the item.");
+        }
         Equipment e = find(id);
         e.setStatus(s);
-
-        if (s != Status.IN_USE) {
-            e.setAssignedTo(null);
-        }
+        e.setAssignedTo(null);
+        closeOpenAssignments(id);
     }
 
     public void logMaintenance(String id, String description)
@@ -161,8 +177,9 @@ public class InventoryManager {
         List<Equipment> out = new ArrayList<>();
 
         for (Equipment e : getAll()) {
-            String hay = (e.getId() + " " + e.getName() + " " + e.getCategory()
-                    + " " + e.getLocation() + " "
+            String hay = (e.getId() + " " + e.getName() + " " + e.getType()
+                    + " " + e.getCategory() + " " + e.getLocation() + " "
+                    + e.getDetails() + " "
                     + (e.getAssignedTo() == null ? "" : e.getAssignedTo()))
                     .toLowerCase();
 

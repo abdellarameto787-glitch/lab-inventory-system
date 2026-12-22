@@ -15,7 +15,7 @@ public class MainFrame extends JFrame {
 
     private final DefaultTableModel model = new DefaultTableModel(
             new String[]{"ID", "Name", "Type", "Category", "Qty",
-                    "Location", "Status", "Assigned To"}, 0) {
+                    "Location", "Status", "Assigned To", "Details"}, 0) {
         @Override
         public boolean isCellEditable(int r, int c) {
             return false;
@@ -69,8 +69,9 @@ public class MainFrame extends JFrame {
             refresh(mgr.getAll());
         });
 
-        // Bottom: action buttons
-        JPanel bottom = new JPanel(new FlowLayout());
+        // Bottom: action buttons (2 rows so all 12 buttons fit without clipping)
+        JPanel bottom = new JPanel(new GridLayout(2, 6, 4, 4));
+        bottom.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
 
         addButton(bottom, "Add", this::addDialog);
         addButton(bottom, "Edit", this::edit);
@@ -95,7 +96,7 @@ public class MainFrame extends JFrame {
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
 
-        setSize(1000, 500);
+        setSize(1100, 520);
         setLocationRelativeTo(null);
 
         refresh(mgr.getAll());
@@ -128,7 +129,8 @@ public class MainFrame extends JFrame {
                     e.getQuantity(),
                     e.getLocation(),
                     e.getStatus(),
-                    e.getAssignedTo() == null ? "" : e.getAssignedTo()
+                    e.getAssignedTo() == null ? "" : e.getAssignedTo(),
+                    e.getDetails()
             });
         }
     }
@@ -183,7 +185,21 @@ public class MainFrame extends JFrame {
         p.add(new JLabel("Location:"));
         p.add(loc);
 
-        p.add(new JLabel("Voltage / Calibration date / Specs:"));
+        JLabel extraLabel = new JLabel("Voltage rating:");
+        type.addActionListener(ev -> {
+            String sel = (String) type.getSelectedItem();
+            if ("Electrical".equals(sel)) {
+                extraLabel.setText("Voltage rating:");
+            } else if ("Measuring".equals(sel)) {
+                extraLabel.setText("Last calibration:");
+            } else if ("Network".equals(sel)) {
+                extraLabel.setText("Model:");
+            } else {
+                extraLabel.setText("Specs:");
+            }
+        });
+
+        p.add(extraLabel);
         p.add(extra);
 
         if (JOptionPane.showConfirmDialog(
@@ -232,11 +248,17 @@ public class MainFrame extends JFrame {
 private void edit() throws Exception {
         String id = selectedId();
         Equipment e = mgr.find(id);
+        if (e.getStatus() == Status.RETIRED) {
+            throw new IllegalStateException("Retired equipment cannot be edited.");
+        }
         JTextField name = new JTextField(e.getName());
         JTextField cat = new JTextField(e.getCategory());
         JTextField qty = new JTextField(String.valueOf(e.getQuantity()));
         JTextField loc = new JTextField(e.getLocation());
+        JTextField detail = new JTextField(e.getDetailValue());
         JPanel p = new JPanel(new GridLayout(0, 2, 4, 4));
+        p.add(new JLabel("Type:"));
+        p.add(new JLabel(e.getType()));
         p.add(new JLabel("Name:"));
         p.add(name);
         p.add(new JLabel("Category:"));
@@ -245,6 +267,8 @@ private void edit() throws Exception {
         p.add(qty);
         p.add(new JLabel("Location:"));
         p.add(loc);
+        p.add(new JLabel(e.getDetailLabel()));
+        p.add(detail);
         if (JOptionPane.showConfirmDialog(this, p, "Edit " + id,
                 JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             return;
@@ -255,7 +279,7 @@ private void edit() throws Exception {
         } catch (NumberFormatException ex) {
             throw new IllegalArgumentException("Quantity must be a whole number.");
         }
-        mgr.editEquipment(id, name.getText(), cat.getText(), q, loc.getText());
+        mgr.editEquipment(id, name.getText(), cat.getText(), q, loc.getText(), detail.getText());
     }
 
 
@@ -311,10 +335,16 @@ private void edit() throws Exception {
     private void changeStatus() throws Exception {
         String id = selectedId();
 
+        Status[] allowed = java.util.Arrays.stream(Status.values())
+                .filter(st -> st != Status.IN_USE)
+                .toArray(Status[]::new);
+
         Status s = (Status) JOptionPane.showInputDialog(
-                this, "New status:", "Change Status",
+                this,
+                "New status (use Assign to set In Use):",
+                "Change Status",
                 JOptionPane.PLAIN_MESSAGE, null,
-                Status.values(), Status.AVAILABLE);
+                allowed, Status.AVAILABLE);
 
         if (s != null) {
             mgr.setStatus(id, s);

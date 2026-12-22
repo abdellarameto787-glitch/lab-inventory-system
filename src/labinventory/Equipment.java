@@ -29,6 +29,12 @@ public abstract class Equipment implements Serializable {
     public abstract String getType();
     /** Each subclass describes its type-specific detail (Polymorphism). */
     public abstract String getDetails();
+    /** Label shown in forms for the subclass-specific field (Polymorphism). */
+    public abstract String getDetailLabel();
+    /** Current value of the subclass-specific field (Polymorphism). */
+    public abstract String getDetailValue();
+    /** Updates the subclass-specific field (Polymorphism). */
+    public abstract void setDetailValue(String value);
 
     public String getId() { return id; }
     public String getName() { return name; }
